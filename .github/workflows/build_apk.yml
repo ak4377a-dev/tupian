@@ -15,7 +15,10 @@ jobs:
       - name: 自动搜索并解压最新工程包
         run: |
           python3 -c '
-          import glob, os, zipfile
+          import glob, os, shutil, zipfile
+
+          if os.path.exists("ImageManager_Android17"):
+              shutil.rmtree("ImageManager_Android17")
 
           zips = glob.glob("**/*.zip", recursive=True)
           if zips:
@@ -26,7 +29,7 @@ jobs:
 
           matches = glob.glob("**/settings.gradle.kts", recursive=True)
           if not matches:
-              raise SystemExit("仓库中未找到工程压缩包，请先上传 图片管理器_v3.1.0_液态玻璃新图标版.zip！")
+              raise SystemExit("仓库中未找到工程压缩包，请先上传工程 .zip 文件！")
 
           proj_dir = os.path.dirname(matches[0]) or "."
           print("定位工程目录:", proj_dir)
@@ -52,10 +55,10 @@ jobs:
 
       - name: 编译签名 Release 安装包
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: 上传签名 Release APK 产物
         uses: actions/upload-artifact@v4
         with:
-          name: ImageManager-v3.1.0-release
+          name: ImageManager-v4.1.1-release
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
