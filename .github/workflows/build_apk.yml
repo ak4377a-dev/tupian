@@ -21,12 +21,21 @@ jobs:
           s = s.replace("compileSdk = 37", "compileSdk = 36").replace("targetSdk = 37", "targetSdk = 36")
           s = re.sub(r"applicationVariants\.all\s*\{[\s\S]*?\n    \}", "", s)
           open(p, "w").write(s)
+
+          for kt in [
+              "ImageManager_Android17/app/src/main/java/com/example/gallery17/ui/GalleryScreen.kt",
+              "ImageManager_Android17/app/src/main/java/com/example/gallery17/ui/VideoPlayerScreen.kt",
+          ]:
+              code = open(kt).read()
+              code = code.replace("import dev.chrisbanes.haze.rememberHazeState", "import dev.chrisbanes.haze.HazeState")
+              code = code.replace("rememberHazeState()", "remember { HazeState() }")
+              open(kt, "w").write(code)
           '
 
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Install SDK 36
         run: |
@@ -35,7 +44,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.11.1
+          gradle-version: '8.11.1'
 
       - name: Compile APK
         working-directory: ./ImageManager_Android17
