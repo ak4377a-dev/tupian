@@ -12,7 +12,7 @@ jobs:
       - name: 拉取仓库代码
         uses: actions/checkout@v4
 
-      - name: 自动搜索并解压最新工程包
+      - name: 清理旧目录并解压最新工程包
         run: |
           python3 -c '
           import glob, os, shutil, zipfile
@@ -20,16 +20,17 @@ jobs:
           if os.path.exists("ImageManager_Android17"):
               shutil.rmtree("ImageManager_Android17")
 
-          zips = glob.glob("**/*.zip", recursive=True)
+          zips = sorted(glob.glob("**/*.zip", recursive=True), key=os.path.getmtime, reverse=True)
           if zips:
-              latest = max(zips, key=os.path.getmtime)
-              print("正在解压:", latest)
-              with zipfile.ZipFile(latest, "r") as zf:
+              print("正在解压:", zips[0])
+              with zipfile.ZipFile(zips[0], "r") as zf:
                   zf.extractall(".")
+          else:
+              raise SystemExit("仓库中未找到 .zip 工程包，请先上传压缩包！")
 
           matches = glob.glob("**/settings.gradle.kts", recursive=True)
           if not matches:
-              raise SystemExit("仓库中未找到工程压缩包，请先上传工程 .zip 文件！")
+              raise SystemExit("解压后未找到 settings.gradle.kts，请检查压缩包结构！")
 
           proj_dir = os.path.dirname(matches[0]) or "."
           print("定位工程目录:", proj_dir)
@@ -55,7 +56,7 @@ jobs:
 
       - name: 编译签名 Release 安装包
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --console=plain
 
       - name: 上传签名 Release APK 产物
         uses: actions/upload-artifact@v4
