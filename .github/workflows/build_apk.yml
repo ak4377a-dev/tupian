@@ -12,11 +12,27 @@ jobs:
       - name: 拉取仓库代码
         uses: actions/checkout@v4
 
-      - name: 自动解压工程包
+      - name: 自动搜索并解压最新工程包
         run: |
-          if ls *.zip 1> /dev/null 2>&1; then
-            unzip -o "*.zip"
-          fi
+          python3 -c '
+          import glob, os, zipfile
+
+          zips = glob.glob("**/*.zip", recursive=True)
+          if zips:
+              latest = max(zips, key=os.path.getmtime)
+              print("正在解压:", latest)
+              with zipfile.ZipFile(latest, "r") as zf:
+                  zf.extractall(".")
+
+          matches = glob.glob("**/settings.gradle.kts", recursive=True)
+          if not matches:
+              raise SystemExit("仓库中未找到工程压缩包，请先上传 图片管理器_v3.1.0_液态玻璃新图标版.zip！")
+
+          proj_dir = os.path.dirname(matches[0]) or "."
+          print("定位工程目录:", proj_dir)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"PROJECT_DIR={proj_dir}\n")
+          '
 
       - name: 配置 JDK 17
         uses: actions/setup-java@v4
@@ -35,11 +51,11 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: 编译签名 Release 安装包
-        working-directory: ./ImageManager_Android17
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleRelease --no-daemon
 
       - name: 上传签名 Release APK 产物
         uses: actions/upload-artifact@v4
         with:
-          name: ImageManager-v2.0.0-release
-          path: ImageManager_Android17/app/build/outputs/apk/release/app-release.apk
+          name: ImageManager-v3.1.0-release
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
