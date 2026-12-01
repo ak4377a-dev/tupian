@@ -1,4 +1,4 @@
-name: 自动编译打包 APK
+name: Build APK
 
 on:
   push:
@@ -9,48 +9,39 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: 拉取仓库代码
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: 自动解压工程压缩包
-        run: unzip -o "*.zip"
-
-      - name: 配置 JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: 配置 Android SDK 环境
-        uses: android-actions/setup-android@v3
-
-      - name: 自动匹配并安装最新 SDK 平台
+      - name: Unpack and patch build config
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          if sdkmanager "platforms;android-37" "build-tools;35.0.0"; then
-            echo "SDK_VER=37" >> $GITHUB_ENV
-          else
-            sdkmanager "platforms;android-36" "build-tools;35.0.0"
-            echo "SDK_VER=36" >> $GITHUB_ENV
-          fi
+          unzip -o "*.zip"
+          python3 -c '
+          import re
+          p = "ImageManager_Android17/app/build.gradle.kts"
+          s = open(p).read()
+          s = s.replace("compileSdk = 37", "compileSdk = 36").replace("targetSdk = 37", "targetSdk = 36")
+          s = re.sub(r"applicationVariants\.all\s*\{[\s\S]*?\n    \}", "", s)
+          open(p, "w").write(s)
+          '
 
-      - name: 对齐编译目标版本
-        working-directory: ./ImageManager_Android17
-        run: |
-          sed -i "s/compileSdk = 37/compileSdk = ${SDK_VER}/g" app/build.gradle.kts
-          sed -i "s/targetSdk = 37/targetSdk = ${SDK_VER}/g" app/build.gradle.kts
-
-      - name: 配置 Gradle 8.11.1
-        uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-java@v4
         with:
-          gradle-version: '8.11.1'
+          distribution: temurin
+          java-version: 17
 
-      - name: 编译生成图片管理器 APK
+      - name: Install SDK 36
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Compile APK
         working-directory: ./ImageManager_Android17
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon
 
-      - name: 上传 APK 安装包产物
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ImageManager-v1.0.0-debug
-          path: ImageManager_Android17/app/build/outputs/apk/debug/*.apk
+          path: ImageManager_Android17/app/build/outputs/apk/debug/app-debug.apk
