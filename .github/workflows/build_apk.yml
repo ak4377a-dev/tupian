@@ -21,16 +21,16 @@ jobs:
               shutil.rmtree("ImageManager_Android17")
 
           zips = sorted(glob.glob("**/*.zip", recursive=True), key=os.path.getmtime, reverse=True)
-          if zips:
-              print("正在解压:", zips[0])
-              with zipfile.ZipFile(zips[0], "r") as zf:
-                  zf.extractall(".")
-          else:
-              raise SystemExit("仓库中未找到 .zip 工程包，请先上传压缩包！")
+          if not zips:
+              raise SystemExit("仓库中未找到 .zip 工程包，请先上传 图片管理器_v4.1.2_编译报错彻底修复版.zip")
+
+          print("正在解压:", zips[0])
+          with zipfile.ZipFile(zips[0], "r") as zf:
+              zf.extractall(".")
 
           matches = glob.glob("**/settings.gradle.kts", recursive=True)
           if not matches:
-              raise SystemExit("解压后未找到 settings.gradle.kts，请检查压缩包结构！")
+              raise SystemExit("解压后未找到 settings.gradle.kts，请检查压缩包！")
 
           proj_dir = os.path.dirname(matches[0]) or "."
           print("定位工程目录:", proj_dir)
@@ -61,5 +61,5 @@ jobs:
       - name: 上传签名 Release APK 产物
         uses: actions/upload-artifact@v4
         with:
-          name: ImageManager-v4.1.1-release
+          name: ImageManager-v4.1.2-release
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
